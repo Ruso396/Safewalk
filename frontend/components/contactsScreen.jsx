@@ -97,7 +97,7 @@ export default function ContactsScreen({ contacts, setContacts }) {
     <View style={styles.screen}>
       {/* Add contact form – no container box */}
       <View style={styles.contactSection}>
-        <Text style={styles.contactSectionTitle}>Add emergency contact</Text>
+        <Text style={styles.contactSectionTitle}>Add Emergency Contact</Text>
         <Text style={styles.contactSectionSubtitle}>Add up to 5 trusted people who will receive your SOS alerts.</Text>
         <View style={styles.formRow}>
           <TextInput

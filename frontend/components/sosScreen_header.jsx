@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { View, Text, Image, TouchableOpacity, DeviceEventEmitter } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
 import styles from "./styles";
 import { API_ORIGIN } from "../config/api";
@@ -44,9 +45,14 @@ export default function Header({ user, onLogout }) {
         {profileUri ? (
           <Image source={{ uri: profileUri }} style={styles.globalHeaderAvatar} />
         ) : (
-          <View style={styles.globalHeaderAvatarFallback}>
+          <LinearGradient
+            colors={["#f51414", "#dc1111"]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 0, y: 1 }}
+            style={styles.globalHeaderAvatarFallback}
+          >
             <Text style={styles.globalHeaderAvatarText}>{initials}</Text>
-          </View>
+          </LinearGradient>
         )}
         <View style={styles.globalHeaderTextWrap}>
           <Text style={styles.globalHeaderWelcome}>Welcome,</Text>

@@ -12,8 +12,8 @@ const { width } = Dimensions.get('window');
 const THEME = {
   primaryRed: '#f51414',
   successGreen: '#10B981',
-  primaryDark: '#1E3A8A',
-  primaryLight: '#4338CA',
+  primaryDark: '#dc1111',
+  primaryLight: '#ab2727',
   bgGray: '#F9FAFB'
 };
 
