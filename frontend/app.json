@@ -29,7 +29,10 @@
         "RECORD_AUDIO",
         "android.permission.FOREGROUND_SERVICE",
         "android.permission.WAKE_LOCK",
-        "android.permission.RECEIVE_BOOT_COMPLETED"
+        "android.permission.RECEIVE_BOOT_COMPLETED",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_FINE_LOCATION"
       ]
     },
     "ios": {
@@ -91,9 +94,8 @@
     "extra": {
       "router": {},
       "eas": {
-        "projectId": "899c9546-6af9-4d62-b65a-df83252e860f"
+        "projectId": "b84aa6d4-76f2-4739-92ae-f76fb4aeac72"
       }
-    },
-    "owner": "ruso396"
+    }
   }
 }

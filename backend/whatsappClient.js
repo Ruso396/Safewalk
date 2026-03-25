@@ -6,12 +6,12 @@ const client = new Client({
 });
 
 client.on("qr", (qr) => {
-  console.log("Scan this QR code using WhatsApp number 7845466508");
+  console.log("Scan this QR code using WhatsApp number  ");
   qrcode.generate(qr, { small: true });
 });
 
 client.on("ready", () => {
-  console.log("WhatsApp client connected with sender number 7845466508");
+  console.log("WhatsApp client connected with sender number  ");
 });
 
 client.initialize();

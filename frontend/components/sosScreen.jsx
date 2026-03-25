@@ -1,6 +1,8 @@
 import { Alert, Linking, Platform, Text, TouchableOpacity, View, ToastAndroid, Vibration, Image, Animated, PermissionsAndroid, ActivityIndicator } from "react-native";
 import styles from "./styles";
 import { useMemo, useState, useEffect, useRef, useCallback } from "react";
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useRouter } from 'expo-router';
 import * as Location from 'expo-location';
 import { Accelerometer } from 'expo-sensors';
 import { Asset } from 'expo-asset';
@@ -18,9 +20,9 @@ const WHATSAPP_ICON = Asset.fromModule(require('../assets/WhatsApp.svg.webp')).u
 const SMS_ICON = require('../assets/Google_Messages_icon_(2022).svg.png');
 
 export default function SosScreen() {
+  const router = useRouter();
   const [busy, setBusy] = useState(false);
-  const [lastLocation, setLastLocation] = useState(null);
-  const [shakeEnabled, setShakeEnabled] = useState(true);
+  const [shakeEnabled] = useState(true);
   const [voiceListening, setVoiceListening] = useState(false);
   const [contacts, setContacts] = useState([]);
   const [contactsLoaded, setContactsLoaded] = useState(false);
@@ -53,6 +55,13 @@ export default function SosScreen() {
       }));
       setContacts(list);
     } catch (err) {
+      if (err?.response?.status === 401) {
+        await AsyncStorage.removeItem('authToken');
+        await AsyncStorage.removeItem('authUser');
+        Alert.alert("Session expired", "Please log in again.");
+        router.replace('/login');
+        return;
+      }
       console.log("Contact load error", err);
     } finally {
       setContactsLoaded(true);
@@ -61,6 +70,15 @@ export default function SosScreen() {
 
   useEffect(() => {
     loadContacts();
+  }, []);
+
+  useEffect(() => {
+    (async () => {
+      const { status } = await Location.requestForegroundPermissionsAsync();
+      if (status !== 'granted') {
+        console.log("Location permission denied");
+      }
+    })();
   }, []);
 
   const primaryContact = contacts.length > 0 ? contacts[0] : null;
@@ -171,17 +189,64 @@ ${mapsLink}`;
     }
   };
 
+  const sendSMSToBackend = async () => {
+    try {
+      if (!primaryContact) return;
+
+      let phone = primaryContact.phone
+        .replace(/\s+/g, '')
+        .replace(/[^0-9+]/g, '');
+
+      if (!phone.startsWith('+')) {
+        if (phone.startsWith('0')) phone = phone.substring(1);
+        phone = '+91' + phone;
+      }
+
+      let message = "Emergency! I need help.";
+
+      const location = await acquireLocation();
+
+      if (location?.coords) {
+        const { latitude, longitude } = location.coords;
+        message += `\nhttps://maps.google.com/?q=${latitude},${longitude}`;
+      }
+
+      console.log("Calling backend API...");
+
+      await api.post("/send-sms", {
+        phone,
+        message
+      });
+
+      console.log("SMS sent via Twilio");
+
+      Alert.alert("Success", "SMS sent successfully via Twilio");
+    } catch (err) {
+      console.log("Backend SMS error", err);
+      Alert.alert("Error", "Failed to send SMS");
+    }
+  };
+
   const handleVoiceResult = useCallback((event) => {
     if (!event?.results?.length) return;
     const text = event.results.map(r => r.transcript).join(' ').toLowerCase().trim();
-    const matched = text.includes("help");
+    const matched =
+      text.includes("help") ||
+      text.includes("hello") ||
+      text.includes("help me") ||
+      text.includes("save me");
     if (matched && !isProcessingVoice.current && !busyRef.current) {
-      console.log('[Voice] Detected "help" – sending SMS');
+      console.log("Voice trigger detected");
+
       isProcessingVoice.current = true;
-      sendSMS();
-      setTimeout(() => { isProcessingVoice.current = false; }, 2000);
+
+      sendSMSToBackend();
+
+      setTimeout(() => {
+        isProcessingVoice.current = false;
+      }, 2000);
     }
-  }, [sendSMS]);
+  }, [sendSMSToBackend]);
 
   useSpeechRecognitionEvent('result', handleVoiceResult);
   useSpeechRecognitionEvent('start', () => setVoiceListening(true));
@@ -244,11 +309,13 @@ ${mapsLink}`;
         if (timeSinceLastShake < SHAKE_INTERVAL || shakeCount.current === 0) {
           shakeCount.current++;
           lastShakeTime.current = now;
-          if (Platform.OS === 'android') Vibration.vibrate(100);
+          if (Platform.OS === 'android') Vibration.vibrate([0, 300, 100, 300]);
           if (shakeCount.current >= MIN_SHAKES) {
             shakeCount.current = 0;
             isProcessingShake.current = true;
-            sendWhatsApp();
+
+            // Trigger SOS SMS (Twilio) on shake.
+            sendSMSToBackend();
             setTimeout(() => {
               isProcessingShake.current = false;
             }, 2000);
@@ -290,8 +357,7 @@ ${mapsLink}`;
         }
         status = newStatus;
       }
-      let location = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced, timeout: 15000 });
-      setLastLocation(location);
+      const location = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced, timeout: 15000 });
       return location;
     } catch (e) {
       if (retryCount < MAX_RETRIES) {
@@ -304,6 +370,11 @@ ${mapsLink}`;
 
   const sendWhatsApp = async () => {
     try {
+      if (!primaryContact) {
+        Alert.alert("No Contact", "Please add an emergency contact first.");
+        return;
+      }
+
       const location = await acquireLocation();
       let locationLink = "";
 
@@ -313,9 +384,23 @@ ${mapsLink}`;
       }
 
       // Use same API base URL as the rest of the app
+      let phone = primaryContact.phone
+        .replace(/\s+/g, '')
+        .replace(/[^0-9+]/g, '');
+
+      // WhatsApp chatId should not include the '+' sign.
+      if (phone.startsWith('+')) phone = phone.substring(1);
+      if (phone.startsWith('0')) phone = phone.substring(1);
+
+      // Defaulting to India if no country code.
+      if (!phone.startsWith('91')) phone = '91' + phone;
+
       await api.post("/send-whatsapp", {
+        phone,
         location: locationLink,
       });
+
+      Alert.alert("Success", "WhatsApp message sent successfully");
 
       if (Platform.OS === 'android') {
         ToastAndroid.show('Emergency WhatsApp message requested', ToastAndroid.SHORT);
@@ -342,7 +427,7 @@ ${mapsLink}`;
             <Image source={{ uri: WHATSAPP_ICON }} style={styles.sosSvgIcon} resizeMode="contain" />
             <Text style={styles.sosIconLabel}>WhatsApp</Text>
           </TouchableOpacity>
-          <TouchableOpacity style={styles.sosIconButton} onPress={sendSMS} disabled={false}>
+          <TouchableOpacity style={styles.sosIconButton} onPress={sendSMSToBackend} disabled={false}>
             <Image source={SMS_ICON} style={styles.sosSvgIcon} resizeMode="contain" />
             <Text style={styles.sosIconLabel}>SMS</Text>
           </TouchableOpacity>

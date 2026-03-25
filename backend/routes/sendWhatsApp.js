@@ -4,9 +4,25 @@ const client = require("../whatsappClient");
 
 router.post("/send-whatsapp", async (req, res) => {
   try {
-    // Receiver must include country code (India: 91)
-    const receiverNumber = "919585353354";
-    const chatId = `${receiverNumber}@c.us`;
+    const receiverNumber = req.body.phone;
+
+    if (!receiverNumber) {
+      return res.status(400).json({
+        success: false,
+        error: "Phone number required",
+      });
+    }
+
+    // whatsapp-web.js chatId expects digits only (no '+' sign)
+    const receiverDigits = String(receiverNumber).replace(/[^0-9]/g, '');
+    if (!receiverDigits) {
+      return res.status(400).json({
+        success: false,
+        error: "Phone number required",
+      });
+    }
+
+    const chatId = `${receiverDigits}@c.us`;
 
     const location = req.body.location || "";
 

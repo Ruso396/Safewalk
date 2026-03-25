@@ -67,7 +67,7 @@ CMD open pannu
 
 Search pannunga:
 
-IPv4 Address . . . . . . . . . . : 192.168.244.149
+IPv4 Address . . . . . . . . . . : 191.167.244.179
 
 Ithu than unga IP address ✅
 
@@ -80,7 +80,7 @@ Usually ipdi irukum:
 
 Adha change pannu:
 
-`http://192.168.244.149:3000`
+`http://191.167.244.149:3000`
 
 (unga IPv4 address use pannu)
 

@@ -10,11 +10,14 @@ const MESSAGING_SERVICE_SID = process.env.TWILIO_MESSAGING_SERVICE_SID;
 router.post("/send-sms", async (req, res) => {
   try {
     const { phone, message } = req.body;
+    const toNumber = typeof phone === "string" && phone.trim().startsWith("+")
+      ? phone.trim()
+      : `+${String(phone || "").trim()}`;
 
     const response = await axios.post(
       `https://api.twilio.com/2010-04-01/Accounts/${ACCOUNT_SID}/Messages.json`,
       new URLSearchParams({
-        To: `+${phone}`,
+        To: toNumber,
         MessagingServiceSid: MESSAGING_SERVICE_SID,
         Body: message
       }),

@@ -7,6 +7,7 @@ const path = require('path');
 const authRoutes = require('./routes/authRoutes');
 const contactRoutes = require('./routes/contactRoutes');
 const sendWhatsAppRoute = require('./routes/sendWhatsApp');
+const sendSmsRoute = require('./routes/sendSms');
 const uploadProfilePhotoRoute = require('./routes/uploadProfilePhoto');
 const { notFoundHandler, errorHandler } = require('./middleware/errorMiddleware');
 
@@ -24,6 +25,7 @@ app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 app.use('/api/auth', authRoutes);
 app.use('/api/contacts', contactRoutes);
 app.use('/api', sendWhatsAppRoute);
+app.use('/api', sendSmsRoute);
 app.use('/', uploadProfilePhotoRoute);
 
 // Health check
